@@ -17,8 +17,10 @@
 // from a rolling 60-bar high only -1.30%, 9% of bars perfectly flat):
 //
 //   * SHALLOW sleeve — when the close sits at least SHALLOW_DIP below the
-//     rolling HIGH_LOOKBACK high AND the close is no longer undercutting
-//     the two previous closes (a stabilisation tick), buy one slice;
+//     rolling HIGH_LOOKBACK high AND the last two closes have both
+//     stopped falling (a two-tick stabilisation: one flat bar inside a
+//     slide is a pause, not a bottom, and the first draft's one-tick
+//     rule bought exactly those pauses), buy one slice;
 //     repeat on a slow cadence while the dip persists, up to a capped
 //     stack. Each lot exits on its own: take-profit at +SHALLOW_TP, a
 //     trailing exit once armed, a stop, or a time stop.
@@ -184,7 +186,7 @@ function onBatch(state: BarsState, batch: Batch): OrderInput[] {
   const dayDrop = windowHigh > 0 ? close / windowHigh - 1 : 0;
   const braked = brakeLatchedSeq >= 0 || dayDrop <= -DAY_BRAKE;
   const n = closes.length;
-  const stabilised = n < 3 || close >= Math.min(closes[n - 2], closes[n - 3]);
+  const stabilised = n < 3 || (close >= closes[n - 2] && closes[n - 2] >= closes[n - 3]);
   let cash = state.cash;
 
   if (!braked && stabilised && dip <= -DEEP_DIP) {
